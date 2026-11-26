@@ -25,6 +25,14 @@ const simplificarFilme = (filme) => ({
   poster: filme.poster_path ? `https://image.tmdb.org/t/p/w342${filme.poster_path}` : null
 })
 
+const simplificarProvedores = (lista) => {
+  if (!lista) return []
+  return lista.map((provedor) => ({
+    nome: provedor.provider_name,
+    logo: provedor.logo_path ? `https://image.tmdb.org/t/p/w92${provedor.logo_path}` : null
+  }))
+}
+
 app.get('/', (req, res) => {
   res.json({ app: 'OndePassa', status: 'online' })
 })
@@ -57,6 +65,40 @@ app.get('/filmes', async (req, res) => {
     const filmes = result.data.results.map(simplificarFilme)
     res.json(filmes)
   } catch (erro) {
+    console.log(erro)
+    res.status(502).json({ mensagem: 'Não foi possível consultar o catálogo de filmes.' })
+  }
+})
+
+app.get('/filme', async (req, res) => {
+  const id = req.query.id
+  if (!id || !String(id).trim()) {
+    return res.status(400).json({ mensagem: 'Informe o id do filme.' })
+  }
+  try {
+    const result = await tmdbClient.get(`/movie/${id}`, {
+      params: {
+        append_to_response: 'watch/providers'
+      }
+    })
+    const filme = result.data
+    const br = filme['watch/providers']?.results?.BR || {}
+    res.json({
+      ...simplificarFilme(filme),
+      duracao: filme.runtime || null,
+      generos: (filme.genres || []).map((g) => g.name),
+      sinopse: filme.overview || null,
+      fundo: filme.backdrop_path ? `https://image.tmdb.org/t/p/w780${filme.backdrop_path}` : null,
+      ondeAssistir: {
+        assinatura: simplificarProvedores(br.flatrate),
+        aluguel: simplificarProvedores(br.rent),
+        compra: simplificarProvedores(br.buy)
+      }
+    })
+  } catch (erro) {
+    if (erro.response && erro.response.status === 404) {
+      return res.status(404).json({ mensagem: 'Filme não encontrado.' })
+    }
     console.log(erro)
     res.status(502).json({ mensagem: 'Não foi possível consultar o catálogo de filmes.' })
   }
