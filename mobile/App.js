@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
+import Busca from './src/components/Busca'
 import Cabecalho from './src/components/Cabecalho'
 import Carregando from './src/components/Carregando'
 import Creditos from './src/components/Creditos'
@@ -10,7 +11,11 @@ import backendClient from './src/utils/backendClient'
 export default function App() {
   const [emAlta, setEmAlta] = useState([])
   const [carregando, setCarregando] = useState(true)
+  const [mensagemCarregando, setMensagemCarregando] = useState('Buscando os filmes em alta...')
   const [erro, setErro] = useState(null)
+  const [termo, setTermo] = useState('')
+  const [termoBuscado, setTermoBuscado] = useState('')
+  const [resultados, setResultados] = useState(null)
 
   useEffect(() => {
     backendClient
@@ -27,21 +32,70 @@ export default function App() {
       })
   }, [])
 
+  const buscarFilmes = () => {
+    setMensagemCarregando('Procurando filmes...')
+    setCarregando(true)
+    setErro(null)
+
+    backendClient
+      .get('/filmes', {
+        params: {
+          busca: termo
+        }
+      })
+      .then((resposta) => {
+        setResultados(resposta.data)
+        setTermoBuscado(termo)
+        setErro(null)
+      })
+      .catch((e) => {
+        console.log(e)
+        const mensagem = e.response?.data?.mensagem || 'Não foi possível buscar os filmes.'
+        setErro(mensagem)
+      })
+      .finally(() => {
+        setCarregando(false)
+      })
+  }
+
+  const limparBusca = () => {
+    setTermo('')
+    setResultados(null)
+    setErro(null)
+  }
+
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.container}>
         <Cabecalho />
+        <Busca
+          termo={termo}
+          onTermoAlterado={setTermo}
+          onBuscar={buscarFilmes}
+          onLimpar={limparBusca}
+        />
         <View style={styles.conteudo}>
           {carregando ? (
-            <Carregando mensagem="Buscando os filmes em alta..." />
+            <Carregando mensagem={mensagemCarregando} />
           ) : erro ? (
-            <View style={styles.erroContainer}>
+            <View style={styles.mensagemContainer}>
               <Text style={styles.erroTexto}>{erro}</Text>
             </View>
-          ) : (
+          ) : resultados === null ? (
             <ListaFilmes
               titulo="Em alta nesta semana"
               filmes={emAlta}
+            />
+          ) : resultados.length === 0 ? (
+            <View style={styles.mensagemContainer}>
+              <Text style={styles.vazioTexto}>
+                Nenhum filme encontrado para "{termoBuscado}".
+              </Text>
+            </View>
+          ) : (
+            <ListaFilmes
+              titulo={`Resultados para "${termoBuscado}"`}
+              filmes={resultados}
             />
           )}
         </View>
@@ -59,7 +113,7 @@ const styles = StyleSheet.create({
   conteudo: {
     flex: 1
   },
-  erroContainer: {
+  mensagemContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
@@ -68,6 +122,11 @@ const styles = StyleSheet.create({
   erroTexto: {
     fontSize: 15,
     color: '#DC2626',
+    textAlign: 'center'
+  },
+  vazioTexto: {
+    fontSize: 15,
+    color: '#64748B',
     textAlign: 'center'
   }
 })
