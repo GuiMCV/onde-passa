@@ -12,11 +12,11 @@ import backendClient from './src/utils/backendClient'
 export default function App() {
   const [emAlta, setEmAlta] = useState([])
   const [carregando, setCarregando] = useState(true)
-  const [mensagemCarregando, setMensagemCarregando] = useState('Buscando os filmes em alta...')
   const [erro, setErro] = useState(null)
   const [termo, setTermo] = useState('')
   const [termoBuscado, setTermoBuscado] = useState('')
   const [resultados, setResultados] = useState(null)
+  const [buscando, setBuscando] = useState(false)
   const [filmeSelecionado, setFilmeSelecionado] = useState(null)
 
   useEffect(() => {
@@ -34,37 +34,64 @@ export default function App() {
       })
   }, [])
 
-  const buscarFilmes = () => {
-    setMensagemCarregando('Procurando filmes...')
-    setCarregando(true)
-    setErro(null)
+  useEffect(() => {
+    const termoLimpo = termo.trim()
 
-    backendClient
-      .get('/filmes', {
-        params: {
-          busca: termo
-        }
-      })
-      .then((resposta) => {
-        setResultados(resposta.data)
-        setTermoBuscado(termo)
-        setErro(null)
-      })
-      .catch((e) => {
-        console.log(e)
-        const mensagem = e.response?.data?.mensagem || 'Não foi possível buscar os filmes.'
-        setErro(mensagem)
-      })
-      .finally(() => {
-        setCarregando(false)
-      })
-  }
+    if (termoLimpo === '') {
+      setResultados(null)
+      setErro(null)
+      setBuscando(false)
+      return
+    }
+
+    if (termoLimpo.length < 3) {
+      setBuscando(false)
+      return
+    }
+
+    let ativa = true
+
+    const idTimeout = setTimeout(() => {
+      setBuscando(true)
+      backendClient
+        .get('/filmes', {
+          params: {
+            busca: termoLimpo
+          }
+        })
+        .then((resposta) => {
+          if (ativa) {
+            setResultados(resposta.data)
+            setTermoBuscado(termoLimpo)
+            setErro(null)
+          }
+        })
+        .catch((e) => {
+          if (ativa) {
+            console.log(e)
+            const mensagem = e.response?.data?.mensagem || 'Não foi possível buscar os filmes.'
+            setErro(mensagem)
+          }
+        })
+        .finally(() => {
+          if (ativa) {
+            setBuscando(false)
+          }
+        })
+    }, 600)
+
+    return () => {
+      ativa = false
+      clearTimeout(idTimeout)
+      setBuscando(false)
+    }
+  }, [termo])
 
   const limparBusca = () => {
     setTermo('')
-    setResultados(null)
-    setErro(null)
   }
+
+  const termoLimpo = termo.trim()
 
   return (
     <SafeAreaProvider>
@@ -80,12 +107,15 @@ export default function App() {
             <Busca
               termo={termo}
               onTermoAlterado={setTermo}
-              onBuscar={buscarFilmes}
               onLimpar={limparBusca}
+              buscando={buscando}
             />
+            {termoLimpo.length > 0 && termoLimpo.length < 3 && (
+              <Text style={styles.dica}>Digite pelo menos 3 letras.</Text>
+            )}
             <View style={styles.conteudo}>
               {carregando ? (
-                <Carregando mensagem={mensagemCarregando} />
+                <Carregando mensagem="Buscando os filmes em alta..." />
               ) : erro ? (
                 <View style={styles.mensagemContainer}>
                   <Text style={styles.erroTexto}>{erro}</Text>
@@ -122,6 +152,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF'
+  },
+  dica: {
+    fontSize: 13,
+    color: '#64748B',
+    paddingHorizontal: 16,
+    marginBottom: 4
   },
   conteudo: {
     flex: 1

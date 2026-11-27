@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
 
-export default function Busca({ termo, onTermoAlterado, onBuscar, onLimpar }) {
+export default function Busca({ termo, onTermoAlterado, onLimpar, buscando }) {
   return (
     <View style={styles.container}>
       <TextInput
@@ -17,12 +17,13 @@ export default function Busca({ termo, onTermoAlterado, onBuscar, onLimpar }) {
           <Text style={styles.textoLimpar}>x</Text>
         </Pressable>
       )}
-      <Pressable
-        style={styles.botao}
-        onPress={onBuscar}
-      >
-        <Text style={styles.textoBotao}>Buscar</Text>
-      </Pressable>
+      {buscando && (
+        <ActivityIndicator
+          style={styles.indicador}
+          size="small"
+          color="#087EA4"
+        />
+      )}
     </View>
   )
 }
@@ -58,18 +59,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#334155'
   },
-  botao: {
-    marginLeft: 8,
-    backgroundColor: '#087EA4',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  textoBotao: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600'
+  indicador: {
+    marginLeft: 8
   }
 })
