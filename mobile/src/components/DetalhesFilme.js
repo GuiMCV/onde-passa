@@ -3,6 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import backendClient from '../utils/backendClient'
 import { formatarDuracao, formatarNota } from '../utils/formatacao'
 import Carregando from './Carregando'
+import Provedores from './Provedores'
 
 export default function DetalhesFilme({ id, onVoltar }) {
   const [filme, setFilme] = useState(null)
@@ -38,11 +39,18 @@ export default function DetalhesFilme({ id, onVoltar }) {
     ? [filme.ano, formatarDuracao(filme.duracao), ...(filme.generos || [])].filter(Boolean)
     : []
 
+  const temProvedores = Boolean(
+    filme?.ondeAssistir &&
+      ((filme.ondeAssistir.assinatura && filme.ondeAssistir.assinatura.length > 0) ||
+        (filme.ondeAssistir.aluguel && filme.ondeAssistir.aluguel.length > 0) ||
+        (filme.ondeAssistir.compra && filme.ondeAssistir.compra.length > 0))
+  )
+
   return (
     <View style={styles.container}>
       <View style={styles.barraTopo}>
         <Pressable onPress={onVoltar} style={styles.botaoVoltar}>
-          <Text style={styles.textoVoltar}>&lt; Voltar</Text>
+          <Text style={styles.textoVoltar}>‹ Voltar</Text>
         </Pressable>
       </View>
 
@@ -84,6 +92,33 @@ export default function DetalhesFilme({ id, onVoltar }) {
             <Text style={styles.subtituloSecao}>Sinopse</Text>
             <Text style={styles.sinopse}>
               {filme.sinopse || 'Sinopse indisponível.'}
+            </Text>
+
+            <Text style={styles.subtituloSecao}>Onde assistir no Brasil</Text>
+
+            {temProvedores ? (
+              <View>
+                <Provedores
+                  titulo="Assinatura"
+                  provedores={filme.ondeAssistir.assinatura}
+                />
+                <Provedores
+                  titulo="Aluguel"
+                  provedores={filme.ondeAssistir.aluguel}
+                />
+                <Provedores
+                  titulo="Compra"
+                  provedores={filme.ondeAssistir.compra}
+                />
+              </View>
+            ) : (
+              <Text style={styles.semProvedores}>
+                Este filme não está disponível em nenhum serviço no Brasil no momento.
+              </Text>
+            )}
+
+            <Text style={styles.atribuicao}>
+              Dados de disponibilidade: JustWatch
             </Text>
           </View>
         </ScrollView>
@@ -157,7 +192,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   titulo: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#111827'
   },
@@ -183,5 +218,16 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     color: '#374151'
+  },
+  semProvedores: {
+    fontSize: 13,
+    color: '#6B7280',
+    marginTop: 4
+  },
+  atribuicao: {
+    fontSize: 11,
+    fontStyle: 'italic',
+    color: '#6B7280',
+    marginTop: 16
   }
 })
